@@ -274,7 +274,7 @@ fun HomeScreen(account: Account, applications: List<LeaveApplication>, onLogout:
             }
         }
 
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
             // Greeting card showing who's logged in
             Card(
                 shape = RoundedCornerShape(12.dp),
@@ -294,7 +294,6 @@ fun HomeScreen(account: Account, applications: List<LeaveApplication>, onLogout:
 
             Spacer(Modifier.height(12.dp))
 
-            // Quick stat tiles (currently static placeholders, not wired to real counts yet)
             // Calculate real counts from this employee's own applications
             val myApplications = applications.filter { it.employeeId == account.employeeId }
             val pendingCount = myApplications.count { it.status == "Pending" }
@@ -302,31 +301,22 @@ fun HomeScreen(account: Account, applications: List<LeaveApplication>, onLogout:
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatTile(label = "Pending", value = "$pendingCount", sub = "applications", modifier = Modifier.weight(1f))
-                StatTile(label = "Approved", value = "$approvedCount", sub = "this year", modifier = Modifier.weight(1f))
+                StatTile(label = "Approved", value = "$approvedCount", sub = "applications", modifier = Modifier.weight(1f))
             }
 
             Spacer(Modifier.height(12.dp))
 
-            // Leave balance summary card with progress bars per leave type
-            // Leave balance summary card with progress bars per leave type, using real data
+            // Refresh the snapshot from Compose state whenever this screen recomposes.
             Card(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Leave Balance 2026", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Leave balance", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Bars show pending and approved days combined.", fontSize = 12.sp)
                     Spacer(Modifier.height(12.dp))
-
-                    val annualTotal = LEAVE_ALLOWANCES["Annual Leave"] ?: 0
-                    val annualUsed = annualTotal - remainingBalance(account.employeeId, "Annual Leave", applications)
-                    LeaveBalanceRow("Annual Leave", annualUsed, annualTotal, Color(0xFFF59E0B))
-
+                    LeaveBalanceRow("Annual Leave", balanceSummary(account.employeeId, "Annual Leave", applications), Color(0xFFF59E0B))
                     Spacer(Modifier.height(10.dp))
-                    val medicalTotal = LEAVE_ALLOWANCES["Medical Leave"] ?: 0
-                    val medicalUsed = medicalTotal - remainingBalance(account.employeeId, "Medical Leave", applications)
-                    LeaveBalanceRow("Medical Leave", medicalUsed, medicalTotal, Color(0xFF10B981))
-
+                    LeaveBalanceRow("Medical Leave", balanceSummary(account.employeeId, "Medical Leave", applications), Color(0xFF10B981))
                     Spacer(Modifier.height(10.dp))
-                    val emergencyTotal = LEAVE_ALLOWANCES["Emergency Leave"] ?: 0
-                    val emergencyUsed = emergencyTotal - remainingBalance(account.employeeId, "Emergency Leave", applications)
-                    LeaveBalanceRow("Emergency Leave", emergencyUsed, emergencyTotal, Color(0xFF3B82F6))
+                    LeaveBalanceRow("Emergency Leave", balanceSummary(account.employeeId, "Emergency Leave", applications), Color(0xFF3B82F6))
                 }
             }
         }
@@ -419,21 +409,18 @@ fun StatTile(label: String, value: String, sub: String, modifier: Modifier = Mod
     }
 }
 
-// A single row in the Leave Balance card: shows the leave type, remaining days,
-// and a colored progress bar representing days used vs. total allowance.
+// Text reports days available. The bar reports days committed.
 @Composable
-fun LeaveBalanceRow(type: String, used: Int, total: Int, barColor: Color) {
+internal fun LeaveBalanceRow(type: String, summary: BalanceSummary, barColor: Color) {
     Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(type, fontSize = 13.sp)
-            Text("$used/${total}d left", fontSize = 12.sp, color = Color.Gray)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(type, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(summary.availableLabel, fontSize = 12.sp)
         }
+        Text(summary.detailLabel, fontSize = 12.sp)
         Spacer(Modifier.height(4.dp))
         LinearProgressIndicator(
-            progress = { used.toFloat() / total.toFloat() },
+            progress = { summary.committedFraction },
             color = barColor,
             trackColor = Color(0xFFE5E7EB),
             modifier = Modifier
