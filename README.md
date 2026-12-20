@@ -21,7 +21,7 @@ Employees apply for annual, medical, emergency or unpaid leave. Managers approve
 | Android Gradle Plugin | 9.2.1 |
 | Kotlin | 2.2.10 |
 | Jetpack Compose BOM | 2026.02.01 |
-| compileSdk / targetSdk | 36 |
+| compileSdk / targetSdk | 36.1 (release 36, minor API 1) / 36 |
 | minSdk | 24 (Android 7.0) |
 
 ## Build in Android Studio
